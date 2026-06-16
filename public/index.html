@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Contact Form</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+  <button data-toggle-theme title="Toggle dark/light mode">🌓</button>
+    <main class="page">
+      <section class="card">
+        <h1>Contact Us</h1>
+        <p class="subtitle">Send us a message and we’ll save it to our database.</p>
+
+        <form id="contactForm">
+          <div class="field-grid">
+            <div class="field">
+              <label for="name">Name</label>
+              <input id="name" name="name" type="text" required placeholder="Your full name" />
+            </div>
+
+            <div class="field">
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" required placeholder="name@example.com" />
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="phone">Phone Number</label>
+              <input id="phone" name="phone" type="tel" placeholder="(555) 123-4567" />
+            </div>
+
+            <div class="field">
+              <label for="company">Company / Organization</label>
+              <input id="company" name="company" type="text" placeholder="Your company name" />
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="subject">Subject</label>
+              <input id="subject" name="subject" type="text" placeholder="How can we help?" />
+            </div>
+
+            <div class="field">
+              <label for="preferredContact">Preferred Contact</label>
+              <select id="preferredContact" name="preferredContact">
+                <option value="email" selected>Email</option>
+                <option value="phone">Phone</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="message">Message</label>
+            <textarea id="message" name="message" rows="5" required placeholder="Tell us a bit more about your request"></textarea>
+          </div>
+
+          <button type="submit" id="submitBtn">Submit</button>
+        </form>
+
+        <p id="status" class="status" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <script>
+<script>
+  // Theme toggle
+  const themeBtn = document.querySelector('[data-toggle-theme]');
+  const setTheme = (theme) => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('theme', theme);
+  };
+  const initTheme = () => {
+    const stored = localStorage.getItem('theme');
+    if (stored) return setTheme(stored);
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    setTheme(prefersDark ? 'dark' : 'light');
+  };
+  themeBtn.addEventListener('click', () => {
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    setTheme(isDark ? 'light' : 'dark');
+  });
+  initTheme();
+
+  // Toast helper
+  const toastEl = document.getElementById('toast');
+  const showToast = (msg, error = false) => {
+    toastEl.textContent = msg;
+    toastEl.className = 'toast show';
+    toastEl.style.background = error ? '#e74c3c' : 'var(--accent)';
+    setTimeout(() => { toastEl.className = 'toast'; }, 3000);
+  };
+
+  const form = document.getElementById("contactForm");
+  const statusText = document.getElementById("status");
+  const submitBtn = document.getElementById("submitBtn");
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    statusText.textContent = "Submitting...";
+    submitBtn.disabled = true;
+    const formData = new FormData(form);
+    const payload = Object.fromEntries(formData.entries());
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to submit form.");
+      }
+      statusText.textContent = "Submitted successfully.";
+      form.reset();
+      showToast('Message sent!');
+    } catch (error) {
+      statusText.textContent = `Error: ${error.message}`;
+      showToast(error.message, true);
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+</script>
+
+  </body>
+</html>

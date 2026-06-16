@@ -1,0 +1,95 @@
+Contact Form App
+
+Stack
+- Node.js runtime
+- Express.js backend
+- MongoDB (official Node driver)
+- Nodemailer (SMTP email)
+- dotenv
+- Frontend: HTML, CSS, vanilla JavaScript
+
+Setup
+1. Install dependencies:
+	npm install
+2. Configure `.env`.
+3. Start the server:
+	npm start
+
+Important SMTP config (Brevo)
+- `SMTP_FROM` must be a verified sender address in Brevo.
+- Do not use `example.com` in `SMTP_FROM`.
+- Example:
+  `SMTP_FROM=Contact Form <your-verified-sender@yourdomain.com>`
+
+If `SMTP_FROM` is invalid, the API still saves the submission but returns an email error reason so you can fix configuration quickly.
+
+Data Usage Details (server.js)
+
+1) Configuration data used at startup
+- Loads environment variables from `.env` using dotenv.
+- Reads app port from `PORT`.
+- Reads MongoDB settings from `MONGODB_URI` and `MONGODB_DB`.
+- Reads SMTP settings from `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`.
+
+2) Data collected from users
+- Endpoint: `POST /api/contact`
+- Fields accepted: `name`, `email`, `message`
+- Request is rejected with HTTP 400 if any field is missing.
+
+3) Data normalization before save
+- `name`: converted to string and trimmed.
+- `email`: converted to string, trimmed, and lowercased.
+- `message`: converted to string and trimmed.
+- `createdAt`: server timestamp is added.
+
+4) Data stored in MongoDB
+- Database: from `MONGODB_DB` (default `contact_form`)
+- Collection: `submissions`
+- Stored document fields: `name`, `email`, `message`, `createdAt`
+- Index: descending index on `createdAt`
+
+5) Data used for welcome email
+- Sender (`from`): resolved from `SMTP_FROM` and validated.
+- Recipient (`to`): user `email` from form.
+- Personalization: user `name` is included in email body.
+- Email content: plain text and HTML welcome message.
+
+6) API response data returned to frontend
+- Success response includes:
+	- `success: true`
+	- `submissionId`
+	- `email` status object
+- Email status object contains either:
+	- `sent: true` and `messageId`, or
+	- `sent: false` and a `reason`
+
+7) Error handling behavior
+- Form submission is saved first.
+- Email is attempted after DB insert.
+- If email sending fails, submission remains saved and API returns email failure reason.
+
+8) Operational logging
+- Logs MongoDB connection success.
+- Logs SMTP verification success/warning at startup.
+- Logs email send errors and route-level internal errors.
+
+9) Personal data scope
+- Collected: `name`, `email`, `message`, `createdAt`.
+- Shared externally: `name` and `email` with SMTP provider to deliver welcome email.
+- Not collected by this code: payment data, attachments, location, and profile metadata.
+
+10) Security and privacy notes
+- Current protections:
+	- Required-field validation.
+	- Input normalization.
+	- Environment-based secret management.
+	- Non-blocking email failures.
+- Recommended improvements:
+	- Add rate limiting to `POST /api/contact`.
+	- Add stricter validation (length, format, allow-lists).
+	- Add CAPTCHA/anti-abuse protection.
+	- Define data retention and deletion policy.
+	- Reduce sensitive details in logs where possible.
+
+Suggested one-line explanation
+"This server collects only name, email, and message from the contact form, stores them in MongoDB with a timestamp, and then attempts a welcome email via SMTP. If email fails, data is still saved and the API returns the failure reason."
